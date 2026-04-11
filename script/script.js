@@ -1,33 +1,12 @@
-// const canvas = document.getElementById('c');
-// const context = canvas.getContext('2d');
-// const debugElement = document.getElementById('debug');
-// const button = document.getElementById('btn');
-
-// function resize() {
-//     const dpr = window.devicePixelRatio ?? 1;
-//     canvas.width = Math.floor(innerWidth * dpr); // 小数点以下をバッサリ切り捨て
-//     canvas.height = Math.floor(innerHeight * dpr);// これが実際の解像度（これから圧縮される）
-//     canvas.style.width = innerWidth + 'px';// これが実際のスマホの表示サイズ（圧縮してる）
-//     canvas.style.height = innerHeight + 'px'; // これが実際のスマホの表示サイズ（圧縮してる）
-//     context.setTransform(dpr, 0, 0, dpr, 0, 0);// 画像の大きさをdpr倍にする→styleで圧縮してる
-// }
-
-// window.addEventListener('resize', resize);
-
-// window.addEventListener('DOMContentLoaded', () => {
-//     resize();
-// });
-
 const canvas = document.getElementById('c');
 const context = canvas.getContext('2d');
 const debugElement = document.getElementById('debug');
 const button = document.getElementById('btn');
 
-const petalCount = 90;
+const petalCount = 400;
 const petals = [];
 const petalImg = new Image();
 petalImg.src = 'img/petal.png';
-
 const userAgent = navigator.userAgent ?? navigator.vendor ?? window.opera;
 const isIOS = /iPad|iPhone|iPod/.test(userAgent);
 const isAndroid = /Android/.test(userAgent);
@@ -147,12 +126,12 @@ function onMotion(e) {
         accelY
     );
 
-    // 傾け度合いを[-1, 1]の範囲で設定する
-    tiltX = clamp(virtualAccelX / 9.8, -1, 1);
-    tiltY = clamp(virtualAccelY / 9.8, -1, 1);
+    // 傾け度合いを[-1, 1]の範囲で設定する（±90度でmax、角度に線形）
+    tiltX = Math.asin(clamp(virtualAccelX / 9.8, -1, 1)) / (Math.PI / 2);
+    tiltY = Math.asin(clamp(virtualAccelY / 9.8, -1, 1)) / (Math.PI / 2);
 
     if (debugElement !== null) {
-        debugElement.textContent = `OS:${isIOS ? 'iOS' : isAndroid ? 'Android' : 'Other'} angle:${screenAngle} tiltX:${tiltX.toFixed(2)} tiltY:${tiltY.toFixed(2)}`;
+        debugElement.textContent = `OS:${isIOS ? 'iOS' : isAndroid ? 'Android' : 'Other'} angle:${screenAngle} tiltX:${(tiltX * 90).toFixed(1)}° tiltY:${(tiltY * 90).toFixed(1)}°`;
     }
 }
 
@@ -164,8 +143,8 @@ function tick(now) {
     context.fillStyle = 'rgb(11, 16, 32)';
     context.fillRect(0, 0, innerWidth, innerHeight);
 
-    const wind = tiltX * 90;
-    const gravityBoost = tiltY * 20;
+    const wind = tiltX * 350;
+    const gravityBoost = tiltY * 100;
 
     for (let i = 0; i < petals.length; i++) {
         const petal = petals[i];
@@ -177,7 +156,8 @@ function tick(now) {
 
         petal.x += speedX * dt;
         petal.y += speedY * dt;
-        petal.angle += petal.rotateSpeed * dt;
+        // 傾けると花びらが激しく回転する
+        petal.angle += (petal.rotateSpeed + Math.abs(tiltX) * 10) * dt;
 
         if (
             petal.y > innerHeight + 64 ||
